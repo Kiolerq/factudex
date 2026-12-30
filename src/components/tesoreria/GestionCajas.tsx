@@ -11,6 +11,7 @@ interface EmpresaTope {
   codigo: CodigoEmpresa;
   nombre: string;
   topeGasto: number;
+  topePlanillaDia: number;
 }
 
 /** Tesorería: cajas (numeración SL-CAJA-MT-01) y tope por gasto de cada empresa. */
@@ -27,7 +28,10 @@ export function GestionCajas({ cajas, empresas }: { cajas: CajaAdmin[]; empresas
       )}
       <div className="grid gap-3 md:grid-cols-2">
         {empresas.map((e) => (
-          <Tope key={e.id} empresa={e} />
+          <Tope key={e.id} empresa={e} cual="gasto" />
+        ))}
+        {empresas.map((e) => (
+          <Tope key={`${e.id}-planilla`} empresa={e} cual="planilla" />
         ))}
       </div>
 
@@ -148,9 +152,10 @@ function EliminarCaja({ caja, onEliminada }: { caja: CajaAdmin; onEliminada: (te
   );
 }
 
-function Tope({ empresa }: { empresa: EmpresaTope }) {
+function Tope({ empresa, cual }: { empresa: EmpresaTope; cual: "gasto" | "planilla" }) {
   const router = useRouter();
-  const [texto, setTexto] = useState(empresa.topeGasto.toFixed(2));
+  const [texto, setTexto] = useState((cual === "planilla" ? empresa.topePlanillaDia : empresa.topeGasto).toFixed(2));
+  const id = `tope-${cual}-${empresa.id}`;
   const [aviso, setAviso] = useState<{ ok: boolean; texto: string } | null>(null);
   const [guardando, iniciar] = useTransition();
   return (
@@ -159,22 +164,26 @@ function Tope({ empresa }: { empresa: EmpresaTope }) {
       onSubmit={(e) => {
         e.preventDefault();
         iniciar(async () => {
-          const r = await actualizarTope({ empresaId: empresa.id, tope: leerMonto(texto) });
+          const r = await actualizarTope({ empresaId: empresa.id, tope: leerMonto(texto), cual });
           setAviso(r.ok ? { ok: true, texto: "Guardado" } : { ok: false, texto: r.errores.tope ?? r.errores._ ?? "No se pudo guardar" });
           if (r.ok) router.refresh();
         });
       }}
     >
-      <label htmlFor={`tope-${empresa.id}`} className="fx-label">
-        Tope por gasto · {empresa.nombre}
+      <label htmlFor={id} className="fx-label">
+        {cual === "planilla" ? "Planilla de movilidad, por trabajador y día" : "Tope por gasto"} · {empresa.nombre}
       </label>
       <div className="flex gap-2">
-        <input id={`tope-${empresa.id}`} className="fx-input font-display font-bold" inputMode="decimal" value={texto} onChange={(e) => setTexto(e.target.value)} />
+        <input id={id} className="fx-input font-display font-bold" inputMode="decimal" value={texto} onChange={(e) => setTexto(e.target.value)} />
         <button type="submit" disabled={guardando} className="fx-btn shrink-0 rounded-[10px] border border-white/12 px-4 text-fx-sm text-white/80 disabled:opacity-60">
           Guardar
         </button>
       </div>
-      <p className="text-fx-xs text-white/68">Un gasto mayor queda “por autorizar” por tesorería.</p>
+      <p className="text-fx-xs text-white/68">
+        {cual === "planilla"
+          ? "Lo máximo que suma un trabajador en un día en todas sus planillas. Las ya registradas no cambian."
+          : "Un gasto mayor queda “por autorizar” por tesorería."}
+      </p>
       {aviso && <p className={`text-xs ${aviso.ok ? "text-fx-completo" : "text-fx-error"}`}>{aviso.texto}</p>}
     </form>
   );

@@ -39,7 +39,11 @@ export default async function PaginaRegistro({ searchParams }: PageProps<"/regis
         <div className="mb-4 empty:hidden md:hidden">
           <InstalarApp compacto />
         </div>
-        <InicioRegistro porCompletar={pagos.length} faltaTotal={pagos.reduce((t, p) => t + p.falta, 0)} />
+        <InicioRegistro
+          porCompletar={pagos.length}
+          faltaTotal={pagos.reduce((t, p) => t + p.falta, 0)}
+          topePlanilla={empresas.find((e) => e.id === activa.empresaId)?.topePlanillaDia ?? 49}
+        />
       </>
     );
   }

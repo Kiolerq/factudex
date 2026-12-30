@@ -127,7 +127,8 @@ export interface Repositorio {
    * anterior, se lo devuelve y la reabre; devuelve el código de esa caja, o null.
    */
   eliminarCaja(id: string): Promise<string | null>;
-  actualizarTope(empresaId: string, tope: number): Promise<void>;
+  /** Cambia el tope por gasto (`gasto`) o el de la planilla por trabajador y día (`planilla`). */
+  actualizarTope(empresaId: string, tope: number, cual?: "gasto" | "planilla"): Promise<void>;
 
   // Administración de usuarios: solo admin (quien llama ya fue verificado como admin).
   listarUsuarios(): Promise<UsuarioAdmin[]>;

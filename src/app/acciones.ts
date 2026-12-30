@@ -709,13 +709,17 @@ export async function abrirCaja(
   }
 }
 
-export async function actualizarTope(entrada: { empresaId: string; tope: number }): Promise<Resultado> {
+export async function actualizarTope(entrada: { empresaId: string; tope: number; cual?: "gasto" | "planilla" }): Promise<Resultado> {
   const datos = z
-    .object({ empresaId: z.uuid(), tope: z.number("Monto inválido").positive("Debe ser mayor a 0").max(100000) })
+    .object({
+      empresaId: z.uuid(),
+      tope: z.number("Monto inválido").positive("Debe ser mayor a 0").max(100000),
+      cual: z.enum(["gasto", "planilla"]).default("gasto"),
+    })
     .safeParse(entrada);
   if (!datos.success) return { ok: false, errores: { tope: datos.error.issues[0]!.message } };
   const repo = await repoTesoreria();
-  return ejecutar(() => repo.actualizarTope(datos.data.empresaId, datos.data.tope));
+  return ejecutar(() => repo.actualizarTope(datos.data.empresaId, datos.data.tope, datos.data.cual));
 }
 
 // --- Usuarios: el admin gestiona a todos; tesorería, solo a los registradores ---

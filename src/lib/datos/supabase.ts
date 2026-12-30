@@ -402,7 +402,7 @@ export async function crearRepositorioSupabase(): Promise<Repositorio> {
         ciudad: e.ciudad,
         topeGasto: Number(e.tope_gasto),
         ruc: e.ruc ?? null,
-        topePlanillaDia: Number((e as { tope_planilla_dia?: number | null }).tope_planilla_dia ?? 40),
+        topePlanillaDia: Number((e as { tope_planilla_dia?: number | null }).tope_planilla_dia ?? 49),
       }));
     }),
 
@@ -832,9 +832,11 @@ export async function crearRepositorioSupabase(): Promise<Repositorio> {
       return data[0]!.id;
     },
 
-    async actualizarTope(empresaId, tope) {
-      const { data, error } = await sb.from("empresas").update({ tope_gasto: tope }).eq("id", empresaId).select("id");
-      fallo(error, "Tope por gasto");
+    async actualizarTope(empresaId, tope, cual = "gasto") {
+      // tope_planilla_dia existe con la migración 20261103000000 (aún no está en los tipos generados).
+      const cambio = cual === "planilla" ? ({ tope_planilla_dia: tope } as { tope_gasto?: number }) : { tope_gasto: tope };
+      const { data, error } = await sb.from("empresas").update(cambio).eq("id", empresaId).select("id");
+      fallo(error, cual === "planilla" ? "Tope de planilla" : "Tope por gasto");
       if (!data.length) throw new ErrorDeNegocio("Solo tesorería o un administrador puede cambiar el tope");
     },
 

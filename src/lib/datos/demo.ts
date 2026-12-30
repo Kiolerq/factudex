@@ -122,7 +122,7 @@ function sembrar(): Almacen {
     ciudad: "TRUJILLO",
     topeGasto: 300,
     ruc: "20606424087",
-    topePlanillaDia: 40,
+    topePlanillaDia: 49,
   };
   const sipe: Empresa = {
     id: randomUUID(),
@@ -133,7 +133,7 @@ function sembrar(): Almacen {
     ciudad: "TRUJILLO",
     topeGasto: 300,
     ruc: null,
-    topePlanillaDia: 40,
+    topePlanillaDia: 49,
   };
   const caja = (empresaId: string, numero: number, area: string, nombre: string): CajaDemo => ({
     id: randomUUID(),
@@ -894,10 +894,11 @@ export const repositorioDemo: Repositorio = {
     return nueva.id;
   },
 
-  async actualizarTope(empresaId, tope) {
+  async actualizarTope(empresaId, tope, cual = "gasto") {
     const e = db.empresas.find((x) => x.id === empresaId);
     if (!e) throw new ErrorDeNegocio("La empresa no existe");
-    e.topeGasto = tope;
+    if (cual === "planilla") e.topePlanillaDia = tope;
+    else e.topeGasto = tope;
   },
 
   async revisarLiquidacion(id, aprobar, observaciones) {

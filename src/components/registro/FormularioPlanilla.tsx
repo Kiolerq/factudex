@@ -36,7 +36,7 @@ import { comprimirImagen } from "@/lib/imagen";
 export interface EmpresaPlanilla {
   empresaId: string;
   nombre: string;
-  topeDia: number; // S/ 40 por trabajador y día
+  topeDia: number; // S/ 49 por trabajador y día (empresas.tope_planilla_dia)
   siguiente: { serie: string; numero: number } | null;
   categorias: Opcion[];
   centrosCosto: Opcion[];
