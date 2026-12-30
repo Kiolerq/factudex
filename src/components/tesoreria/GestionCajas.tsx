@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { actualizarTope, guardarCaja } from "@/app/acciones";
+import { actualizarTope, eliminarCaja, guardarCaja } from "@/app/acciones";
 import { codigoCaja, type CajaAdmin, type CodigoEmpresa } from "@/lib/datos/tipos";
 import { formatoSoles, leerMonto } from "@/lib/formato";
 
@@ -11,17 +11,27 @@ interface EmpresaTope {
   codigo: CodigoEmpresa;
   nombre: string;
   topeGasto: number;
+  topePlanillaDia: number;
 }
 
 /** Tesorería: cajas (numeración SL-CAJA-MT-01) y tope por gasto de cada empresa. */
 export function GestionCajas({ cajas, empresas }: { cajas: CajaAdmin[]; empresas: EmpresaTope[] }) {
   const [editando, setEditando] = useState<CajaAdmin | "nueva" | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
 
   return (
     <div className="flex flex-col gap-4">
+      {aviso && (
+        <p role="status" className="fx-card border-fx-completo/40! px-4 py-3 text-fx-sm text-fx-completo">
+          {aviso}
+        </p>
+      )}
       <div className="grid gap-3 md:grid-cols-2">
         {empresas.map((e) => (
-          <Tope key={e.id} empresa={e} />
+          <Tope key={e.id} empresa={e} cual="gasto" />
+        ))}
+        {empresas.map((e) => (
+          <Tope key={`${e.id}-planilla`} empresa={e} cual="planilla" />
         ))}
       </div>
 
@@ -53,7 +63,7 @@ export function GestionCajas({ cajas, empresas }: { cajas: CajaAdmin[]; empresas
               {deEmpresa.map((c) => (
                 <div
                   key={c.id}
-                  className={`flex items-center justify-between gap-3 border-b border-white/5 px-4 py-3 text-fx-sm last:border-b-0 md:px-5 ${c.activa ? "" : "opacity-50"}`}
+                  className={`flex flex-wrap items-center justify-between gap-3 border-b border-white/5 px-4 py-3 text-fx-sm last:border-b-0 md:px-5 ${c.activa ? "" : "opacity-50"}`}
                 >
                   <div className="min-w-0">
                     <div className="font-mono font-semibold">{codigoCaja(c)}</div>
@@ -62,13 +72,16 @@ export function GestionCajas({ cajas, empresas }: { cajas: CajaAdmin[]; empresas
                       {!c.activa && " · inactiva"}
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setEditando(c)}
-                    className="fx-btn shrink-0 rounded-[10px] border border-white/12 px-3.5 py-1.5 text-fx-sm text-white/75 hover:text-white"
-                  >
-                    Editar
-                  </button>
+                  <div className="flex shrink-0 gap-2">
+                    {c.activa && <EliminarCaja caja={c} onEliminada={setAviso} />}
+                    <button
+                      type="button"
+                      onClick={() => setEditando(c)}
+                      className="fx-btn rounded-[10px] border border-white/12 px-3.5 py-1.5 text-fx-sm text-white/75 hover:text-white"
+                    >
+                      Editar
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -79,9 +92,70 @@ export function GestionCajas({ cajas, empresas }: { cajas: CajaAdmin[]; empresas
   );
 }
 
-function Tope({ empresa }: { empresa: EmpresaTope }) {
+/**
+ * Elimina una caja abierta por error. La BD solo lo deja si no tiene ningún gasto ni pago; si se
+ * le pasó el saldo de la caja anterior, se lo devuelve y la reabre.
+ */
+function EliminarCaja({ caja, onEliminada }: { caja: CajaAdmin; onEliminada: (texto: string) => void }) {
   const router = useRouter();
-  const [texto, setTexto] = useState(empresa.topeGasto.toFixed(2));
+  const [confirmando, setConfirmando] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [eliminando, iniciar] = useTransition();
+  const codigo = codigoCaja(caja);
+
+  if (!confirmando)
+    return (
+      <button
+        type="button"
+        onClick={() => {
+          setError(null);
+          setConfirmando(true);
+        }}
+        className="fx-btn rounded-[10px] border border-fx-error/40 px-3.5 py-1.5 text-fx-sm text-fx-error hover:bg-fx-error/12"
+      >
+        Eliminar
+      </button>
+    );
+
+  return (
+    <div role="alertdialog" aria-label={`Eliminar ${codigo}`} className="flex basis-full flex-col gap-2 rounded-[10px] border border-fx-error/40 bg-fx-error/8 p-3 md:basis-auto">
+      <p className="text-fx-sm">
+        ¿Eliminar <b className="font-mono">{codigo}</b>? Solo se puede si no tiene ningún gasto ni pago registrado. Se borran sus ingresos
+        y, si recibió el saldo de la caja anterior, esa caja vuelve a quedar abierta con su saldo.
+      </p>
+      {error && <p className="text-fx-sm text-fx-error">{error}</p>}
+      <div className="flex justify-end gap-2">
+        <button type="button" onClick={() => setConfirmando(false)} className="fx-btn rounded-[10px] px-3.5 py-1.5 text-fx-sm text-white/75">
+          Cancelar
+        </button>
+        <button
+          type="button"
+          disabled={eliminando}
+          onClick={() =>
+            iniciar(async () => {
+              const r = await eliminarCaja(caja.id);
+              if (!r.ok) {
+                setError(r.errores._ ?? "No se pudo eliminar");
+                return;
+              }
+              onEliminada(r.reabierta ? `Se eliminó ${codigo}. ${r.reabierta} volvió a quedar abierta con su saldo.` : `Se eliminó ${codigo}.`);
+              setConfirmando(false);
+              router.refresh();
+            })
+          }
+          className="fx-btn rounded-[10px] bg-fx-error px-3.5 py-1.5 text-fx-sm font-semibold text-blanco disabled:opacity-60"
+        >
+          {eliminando ? "Eliminando…" : "Sí, eliminar"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function Tope({ empresa, cual }: { empresa: EmpresaTope; cual: "gasto" | "planilla" }) {
+  const router = useRouter();
+  const [texto, setTexto] = useState((cual === "planilla" ? empresa.topePlanillaDia : empresa.topeGasto).toFixed(2));
+  const id = `tope-${cual}-${empresa.id}`;
   const [aviso, setAviso] = useState<{ ok: boolean; texto: string } | null>(null);
   const [guardando, iniciar] = useTransition();
   return (
@@ -90,22 +164,26 @@ function Tope({ empresa }: { empresa: EmpresaTope }) {
       onSubmit={(e) => {
         e.preventDefault();
         iniciar(async () => {
-          const r = await actualizarTope({ empresaId: empresa.id, tope: leerMonto(texto) });
+          const r = await actualizarTope({ empresaId: empresa.id, tope: leerMonto(texto), cual });
           setAviso(r.ok ? { ok: true, texto: "Guardado" } : { ok: false, texto: r.errores.tope ?? r.errores._ ?? "No se pudo guardar" });
           if (r.ok) router.refresh();
         });
       }}
     >
-      <label htmlFor={`tope-${empresa.id}`} className="fx-label">
-        Tope por gasto · {empresa.nombre}
+      <label htmlFor={id} className="fx-label">
+        {cual === "planilla" ? "Planilla de movilidad, por trabajador y día" : "Tope por gasto"} · {empresa.nombre}
       </label>
       <div className="flex gap-2">
-        <input id={`tope-${empresa.id}`} className="fx-input font-display font-bold" inputMode="decimal" value={texto} onChange={(e) => setTexto(e.target.value)} />
+        <input id={id} className="fx-input font-display font-bold" inputMode="decimal" value={texto} onChange={(e) => setTexto(e.target.value)} />
         <button type="submit" disabled={guardando} className="fx-btn shrink-0 rounded-[10px] border border-white/12 px-4 text-fx-sm text-white/80 disabled:opacity-60">
           Guardar
         </button>
       </div>
-      <p className="text-fx-xs text-white/68">Un gasto mayor queda “por autorizar” por tesorería.</p>
+      <p className="text-fx-xs text-white/68">
+        {cual === "planilla"
+          ? "Lo máximo que suma un trabajador en un día en todas sus planillas. Las ya registradas no cambian."
+          : "Un gasto mayor queda “por autorizar” por tesorería."}
+      </p>
       {aviso && <p className={`text-xs ${aviso.ok ? "text-fx-completo" : "text-fx-error"}`}>{aviso.texto}</p>}
     </form>
   );

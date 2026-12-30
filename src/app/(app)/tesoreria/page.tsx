@@ -208,7 +208,7 @@ export default async function PaginaTesoreria({ searchParams }: PageProps<"/teso
       {vista === "cajas" && (
         <GestionCajas
           cajas={todas}
-          empresas={empresas.map((e) => ({ id: e.id, codigo: e.codigo, nombre: e.nombreCorto, topeGasto: e.topeGasto }))}
+          empresas={empresas.map((e) => ({ id: e.id, codigo: e.codigo, nombre: e.nombreCorto, topeGasto: e.topeGasto, topePlanillaDia: e.topePlanillaDia }))}
         />
       )}
     </main>

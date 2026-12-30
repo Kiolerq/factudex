@@ -4,7 +4,15 @@ import { formatoSoles } from "@/lib/formato";
 /**
  * Pantalla con la que abre Registro: qué quieres hacer. Las tres salidas grandes, para el celular.
  */
-export function InicioRegistro({ porCompletar, faltaTotal }: { porCompletar: number; faltaTotal: number }) {
+export function InicioRegistro({
+  porCompletar,
+  faltaTotal,
+  topePlanilla,
+}: {
+  porCompletar: number;
+  faltaTotal: number;
+  topePlanilla: number; // empresas.tope_planilla_dia de la empresa de la caja activa
+}) {
   const opciones = [
     {
       href: "/registro?nuevo=1",
@@ -17,7 +25,7 @@ export function InicioRegistro({ porCompletar, faltaTotal }: { porCompletar: num
       href: "/registro/planilla",
       icono: "📝",
       titulo: "Planilla de movilidad",
-      texto: "Movilidad o alimentación del personal, sin comprobante. Tope S/ 40 por trabajador y día.",
+      texto: `Movilidad o alimentación del personal, sin comprobante. Tope ${formatoSoles(topePlanilla)} por trabajador y día.`,
     },
     {
       href: "/registro/completar",

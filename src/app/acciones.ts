@@ -606,6 +606,20 @@ export async function guardarCaja(entrada: EntradaCaja): Promise<Resultado> {
 }
 
 /**
+ * Tesorería elimina una caja abierta por error. La BD solo lo permite si nunca tuvo un gasto ni
+ * una salida de pago; si recibió el saldo de la caja anterior, se lo devuelve y la reabre.
+ */
+export async function eliminarCaja(id: string): Promise<Resultado & { reabierta?: string | null }> {
+  if (!z.uuid().safeParse(id).success) return { ok: false, errores: { _: "Caja inválida" } };
+  const repo = await repoTesoreria();
+  let reabierta: string | null = null;
+  const r = await ejecutar(async () => {
+    reabierta = await repo.eliminarCaja(id);
+  });
+  return r.ok ? { ...r, reabierta } : r;
+}
+
+/**
  * Tesorería abre una caja nueva: la crea con el siguiente número de la empresa (el código
  * SL-CAJA-MT-01 sale solo) y registra su dinero de apertura.
  */
@@ -695,13 +709,17 @@ export async function abrirCaja(
   }
 }
 
-export async function actualizarTope(entrada: { empresaId: string; tope: number }): Promise<Resultado> {
+export async function actualizarTope(entrada: { empresaId: string; tope: number; cual?: "gasto" | "planilla" }): Promise<Resultado> {
   const datos = z
-    .object({ empresaId: z.uuid(), tope: z.number("Monto inválido").positive("Debe ser mayor a 0").max(100000) })
+    .object({
+      empresaId: z.uuid(),
+      tope: z.number("Monto inválido").positive("Debe ser mayor a 0").max(100000),
+      cual: z.enum(["gasto", "planilla"]).default("gasto"),
+    })
     .safeParse(entrada);
   if (!datos.success) return { ok: false, errores: { tope: datos.error.issues[0]!.message } };
   const repo = await repoTesoreria();
-  return ejecutar(() => repo.actualizarTope(datos.data.empresaId, datos.data.tope));
+  return ejecutar(() => repo.actualizarTope(datos.data.empresaId, datos.data.tope, datos.data.cual));
 }
 
 // --- Usuarios: el admin gestiona a todos; tesorería, solo a los registradores ---

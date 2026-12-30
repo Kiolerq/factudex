@@ -130,7 +130,7 @@ pagó un peaje), elígelo arriba en **"¿Es el resto de un pago anterior?"**.
    Colectivo, Combi). Usa **"⧉ Copiar la fila anterior"** para no repetir.
 4. **¿Cómo se pagó?** Efectivo, Yape, Plin, Transferencia u Otro. Si no fue en efectivo, sube la **captura del
    Yape** (o el voucher) ahí mismo: así sale en la liquidación y en el Excel. Abajo puedes poner **Observaciones**.
-5. **Tope: S/ 40 por trabajador y por día**, sumando todas sus planillas. En una planilla pueden ir
+5. **Tope: S/ 49 por trabajador y por día** (tesorería lo puede cambiar), sumando todas sus planillas. En una planilla pueden ir
    varios trabajadores, cada uno con su tope. Si alguien se pasa, la app lo marca en rojo y no deja
    guardar.
 6. **Guardar planilla** → **🖨 Imprimir PDF** para que firmen. **Sin firma igual vale para la

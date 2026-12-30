@@ -114,7 +114,7 @@ export interface Empresa {
   ciudad: string; // pie de la liquidación: "TRUJILLO 24.09.2026"
   topeGasto: number; // máximo por gasto; más que esto queda "por autorizar" (tesorería)
   ruc: string | null; // sale en el encabezado de la planilla de movilidad
-  topePlanillaDia: number; // máximo por trabajador y día en planillas de movilidad (S/ 40)
+  topePlanillaDia: number; // máximo por trabajador y día en planillas de movilidad (S/ 49)
 }
 
 // --- Planilla de movilidad (también para alimentación) ---
